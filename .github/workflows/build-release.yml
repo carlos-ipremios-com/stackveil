@@ -1,0 +1,68 @@
+# Place this file at .github/workflows/build-release.yml in your StackVeil
+# repository (a repo of its own — StackVeil deliberately lives outside the
+# encrypted devops-azcrpzanevla04 repo, since it's what bootstraps
+# decryption of that repo).
+#
+# Push a tag like v1.0.0 and this builds native amd64 + arm64 binaries
+# (no QEMU/cross-compilation needed — GitHub's arm64-hosted runners build
+# natively) and publishes both as assets on a GitHub Release.
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: amd64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        run: pip install pyinstaller pyyaml
+
+      - name: Build binary
+        run: pyinstaller --onefile --name stackveil stackveil.py
+
+      - name: Rename artifact with architecture suffix
+        run: mv dist/stackveil dist/stackveil-linux-${{ matrix.arch }}
+
+      - name: Smoke test (--version)
+        run: |
+          chmod +x dist/stackveil-linux-${{ matrix.arch }}
+          ./dist/stackveil-linux-${{ matrix.arch }} --version
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stackveil-linux-${{ matrix.arch }}
+          path: dist/stackveil-linux-${{ matrix.arch }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create release and upload binaries
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

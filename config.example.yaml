@@ -1,0 +1,20 @@
+# StackVeil per-server config.
+# Install to /etc/stackveil/config.yaml (or pass --config explicitly).
+# The binary itself is generic — only this file differs per server.
+
+repo_url: git@yourgit:devops/devops-azcrpzanevla04.git
+branch: main
+
+# Path to the crypt script, relative to the repo root, exactly as it
+# appears in git (ed.sh is never encrypted itself, by design).
+crypt_script: ed.sh
+
+# Optional — defaults shown. Relative to the repo root.
+# generator_script: shared/generate_secrets_override.py
+# wrapper_script: shared/secrets-entrypoint.sh
+
+# Prototype scope: subfolder only, admin stack. Expand to the other markets
+stack_roots:
+  - path: subfolder
+    nested: true       # market dir containing multiple stack subdirs
+
